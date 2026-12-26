@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="obsidian">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0A0B0E" id="metaThemeColor" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230A0B0E'/%3E%3Cpolygon points='16,6 26,16 16,26 6,16' fill='none' stroke='%23D4AF6A' stroke-width='2.5'/%3E%3C/svg%3E"
+    />
+    <title>精密造物室 · 企业经营异常驾驶舱</title>
+    <meta
+      name="description"
+      content="纯本地零上传的企业经营异常诊断驾驶舱。拖入任意报价、订单或应收 CSV，3 秒自动揪出负毛利订单、超期应收压款、呆滞库存与隐藏王牌客户，一键生成 A4 印刷级诊断报告。"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- 全屏拖拽遮罩（仅在拖入文件时显现） -->
+    <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+      <div class="drop-overlay-frame">
+        <p class="drop-overlay-title">松开鼠标，立即启动本地核算</p>
+        <p class="drop-overlay-sub">支持 UTF-8 / GBK / GB18030 编码 · 零云端上传 · 老板数据不出本机</p>
+      </div>
+    </div>
+
+    <!-- 顶栏：单行克制导航 -->
+    <header class="site-header" id="siteHeader">
+      <div class="header-left">
+        <a href="#overview" class="brand-wordmark">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">精密造物室</span>
+        </a>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-product">企业经营异常驾驶舱</span>
+      </div>
+
+      <nav class="site-nav" aria-label="主导航">
+        <a href="#kpiSection">经营指标</a>
+        <a href="#analysisStage">漏财拆解</a>
+        <a href="#analysisStage" data-jump-tab="ledger">订单台账</a>
+        <a href="#craftPlate">工程铭牌</a>
+      </nav>
+
+      <div class="header-right">
+        <div class="deadman-anchor">
+          <button
+            type="button"
+            class="deadman-capsule"
+            id="deadmanBtn"
+            aria-expanded="false"
+            aria-controls="deadmanPopover"
+          >
+            <span class="deadman-dot" aria-hidden="true"></span>
+            <span>守夜人 28MB</span>
+          </button>
+
+          <div class="deadman-popover" id="deadmanPopover" role="dialog" aria-label="agent-deadman-watch 守夜人详情" hidden>
+            <div class="popover-head">
+              <div>
+                <h3 class="popover-title">agent-deadman-watch</h3>
+                <p class="popover-sub">28.4 MB 内存 · 纯 Python 标准库 + SQLite WAL</p>
+              </div>
+              <button type="button" class="popover-close" id="deadmanCloseBtn" aria-label="关闭守夜人面板">×</button>
+            </div>
+            <p class="popover-desc">
+              不经手客户主 API Key，替代动辄需 4C / 16GB 的重型监控。每日凌晨自动核验自动化任务并向飞书或企业微信推送异常。
+            </p>
+            <ul class="contract-list">
+              <li><span>1. 非 exit 0 异常退出捕获</span><strong>就绪</strong></li>
+              <li><span>2. 200 OK 空输出或字节低于阈值</span><strong>就绪</strong></li>
+              <li><span>3. 必需 JSON 点路径字段漂移</span><strong>就绪</strong></li>
+              <li><span>4. 连续 3 次重复 SHA-256 死循环</span><strong>就绪</strong></li>
+              <li><span>5. 当日 Token 与费用超软上限</span><strong>就绪</strong></li>
+            </ul>
+            <div class="webhook-preview">
+              <span class="webhook-title">飞书 / 微信每日异常预告示例</span>
+              <p class="webhook-body" id="webhookPreviewText">
+                正在汇总当前账本超期与负毛利预警摘要...
+              </p>
+            </div>
+            <p class="popover-footer">随定制单首 30 天免费托管，期满按 ¥299 至 ¥599/月 自由续护。</p>
+          </div>
+        </div>
+        <div class="theme-switch" role="radiogroup" aria-label="切换画风基调">
+          <span class="theme-thumb" aria-hidden="true"></span>
+          <button type="button" role="radio" aria-checked="true" data-theme-choice="obsidian">暗曜石</button>
+          <button type="button" role="radio" aria-checked="false" data-theme-choice="xuan">温宣纸</button>
+        </div>
+        <button type="button" class="primary-cta" id="openReportBtn">生成 A4 报告</button>
+      </div>
+    </header>
+
+    <main class="cockpit-main" id="overview">
+      <!-- 顶部工作台：直接进活数据与拖表区（无营销 Hero） -->
+      <section class="intake-band" aria-label="账本接入与诊断控制台">
+        <div class="intake-head">
+          <h1 class="intake-title">拖入旧表，3 秒揪出经营漏财黑洞</h1>
+          <p class="intake-meta" id="datasetMeta">
+            正在载入默认佛山五金/外贸供应链样本账本，所有计算均在当前浏览器本地完成。
+          </p>
+        </div>
+
+        <div class="intake-actions">
+          <label class="drop-zone" id="dropZone" for="csvFileInput" tabindex="0">
+            <input type="file" id="csvFileInput" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" />
+            <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M12 16V4m0 0-4 4m4-4 4 4" stroke-linecap="square" />
+              <path d="M4 15v5h16v-5" stroke-linecap="square" />
+            </svg>
+            <span class="drop-zone-copy">
+              <strong id="dropZoneLabel">拖入老板的 CSV 订单/报价表，或点击选择</strong>
+              <span class="drop-zone-hint">兼容 WPS/Excel 导出之 UTF-8 与 GBK 乱序表头</span>
+            </span>
+          </label>
+
+          <div class="intake-utilities">
+            <div class="audit-date-wrap">
+              <label for="auditDateInput">核算基准日</label>
+              <input type="date" id="auditDateInput" value="2026-12-25" />
+            </div>
+            <div class="utility-links">
+              <button type="button" class="text-link" id="loadSampleBtn">载入 252 条佛山样本</button>
+              <button type="button" class="text-link" id="downloadSampleBtn">导出当前 CSV</button>
+              <button type="button" class="text-link" id="toggleMappingBtn" aria-expanded="false" aria-controls="mappingPanel">
+                查看列头匹配
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 扫描进光细线 -->
+        <div class="scan-rail" id="scanRail" aria-hidden="true">
+          <div class="scan-bar" id="scanBar"></div>
+        </div>
+
+        <!-- 解析回执与偏差提示条 -->
+        <div class="parse-receipt" id="parseReceipt" aria-live="polite"></div>
+
+        <!-- 可展开列头自动识别明细 -->
+        <div class="mapping-panel" id="mappingPanel" hidden>
+          <div class="mapping-grid" id="mappingGrid"></div>
+        </div>
+      </section>
+
+      <!-- 核心四维 KPI（建筑发丝线网格，无套娃卡片） -->
+      <section class="kpi-section" id="kpiSection" aria-label="核心经营指标与四大漏财口径">
+        <div class="kpi-strip">
+          <button type="button" class="kpi-cell" data-jump-tab="overview">
+            <span class="kpi-label">总核定营收</span>
+            <span class="kpi-value" id="kpiTotalRev">¥0.00</span>
+            <span class="kpi-sub" id="kpiTotalRevSub">核定净利润与综合毛利率核算中</span>
+          </button>
+
+          <button type="button" class="kpi-cell kpi-cell-danger" data-jump-tab="margin">
+            <span class="kpi-label">负毛利直接亏额</span>
+            <span class="kpi-value" id="kpiLossTotal">¥0.00</span>
+            <span class="kpi-sub" id="kpiLossSub">另含低毛利预警订单</span>
+          </button>
+
+          <button type="button" class="kpi-cell kpi-cell-warn" data-jump-tab="overdue">
+            <span class="kpi-label">超期应收总压款</span>
+            <span class="kpi-value" id="kpiOverdueTotal">¥0.00</span>
+            <span class="kpi-sub" id="kpiOverdueSub">按账期实时计算</span>
+          </button>
+
+          <button type="button" class="kpi-cell kpi-cell-warn" data-jump-tab="deadstock">
+            <span class="kpi-label">呆滞库存占资</span>
+            <span class="kpi-value" id="kpiDeadCapital">¥0.00</span>
+            <span class="kpi-sub" id="kpiDeadSub">库龄超 90 天去重 SKU</span>
+          </button>
+        </div>
+
+        <!-- 可盘活资金敞口结构细带 -->
+        <div class="exposure-ribbon">
+          <div class="exposure-lead">
+            <span class="exposure-label">合计待止血与可盘活现金流敞口</span>
+            <span class="exposure-figure" id="kpiExposureTotal">¥0.00</span>
+          </div>
+          <div class="exposure-bar" id="exposureBar" role="img" aria-label="负毛利亏损、超期应收与呆滞库存占比结构">
+            <span class="seg-loss" id="segLoss"></span>
+            <span class="seg-overdue" id="segOverdue"></span>
+            <span class="seg-dead" id="segDead"></span>
+          </div>
+          <div class="exposure-legend" id="exposureLegend"></div>
+        </div>
+      </section>
+
+      <!-- 主分析舞台：下划线分段选项卡 -->
+      <section class="analysis-stage" id="analysisStage" aria-label="多维经营异常诊断明细">
+        <div class="tab-bar-wrap">
+          <div class="tab-rail" role="tablist" aria-label="诊断视图切换" id="tabRail">
+            <button type="button" role="tab" aria-selected="true" data-tab="overview">总览洞察</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="margin">负毛利 / 低毛利</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="overdue">超期应收红黑榜</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="deadstock">呆滞库存 SKU</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="aces">隐藏王牌</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="ledger">全量订单台账</button>
+            <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <!-- 视图 1：总览洞察 -->
+        <div class="tab-panel" id="panel-overview" role="tabpanel">
+          <div class="overview-grid">
+            <article class="stage-pane pane-wide">
+              <header class="pane-header">
+                <div>
+                  <h2 class="pane-title">品类真实营收与净毛利率矩阵</h2>
+                  <p class="pane-desc">剔除原表误算后按实际售价减成本重算，虚线标注 12% 预警线。</p>
+                </div>
+                <span class="pane-stat" id="catPaneStat">8 个品类</span>
+              </header>
+              <div class="chart-host" id="categoryChartHost"></div>
+            </article>
+
+            <article class="stage-pane pane-narrow">
+              <header class="pane-header">
+                <div>
+                  <h2 class="pane-title">应收账款账龄阶梯</h2>
+                  <p class="pane-desc">点击任意超期档位可直接下钻至客户红黑榜。</p>
+                </div>
+                <span class="pane-stat" id="agingPaneStat">基准 2026-12-25</span>
+              </header>
+              <div class="chart-host" id="agingChartHost"></div>
+            </article>
+
+            <article class="stage-pane pane-half">
+              <header class="pane-header">
+                <div>
+                  <h2 class="pane-title">库龄与资金占用散点矩阵</h2>
+                  <p class="pane-desc">竖线右侧为超过 90 天未动销的呆滞压款 SKU（已按 SKU 去重）。</p>
+                </div>
+                <span class="pane-stat" id="stockPaneStat">24 个 SKU</span>
+              </header>
+              <div class="chart-host" id="stockChartHost"></div>
+            </article>
+
+            <article class="stage-pane pane-half">
+              <header class="pane-header">
+                <div>
+                  <h2 class="pane-title">隐藏王牌与失血客户对照</h2>
+                  <p class="pane-desc">右侧高风险客户优先停赊催收，左侧王牌客户优先保供扩单。</p>
+                </div>
+              </header>
+              <div class="dual-rank-host" id="dualRankHost"></div>
+            </article>
+          </div>
+        </div>
+
+        <!-- 视图 2：负毛利 / 低毛利订单 -->
+        <div class="tab-panel" id="panel-margin" role="tabpanel" hidden>
+          <div class="panel-toolbar">
+            <div class="toolbar-group">
+              <label for="marginThresholdRange" class="range-label">
+                预警毛利率门槛：<strong id="marginThresholdVal">12%</strong>
+              </label>
+              <input type="range" id="marginThresholdRange" min="5" max="25" step="1" value="12" />
+            </div>
+            <div class="inline-segmented" role="radiogroup" aria-label="毛利筛选" id="marginFilterGroup">
+              <button type="button" role="radio" aria-checked="true" data-margin-filter="all">全部预警</button>
+              <button type="button" role="radio" aria-checked="false" data-margin-filter="negative">仅看亏本单</button>
+              <button type="button" role="radio" aria-checked="false" data-margin-filter="mismatch">原表算错偏差</button>
+            </div>
+            <span class="toolbar-summary" id="marginToolbarSummary"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="marginTable">
+              <thead>
+                <tr>
+                  <th>订单号</th>
+                  <th>客户</th>
+                  <th>SKU 规格</th>
+                  <th class="num">核定营收</th>
+                  <th class="num">总成本</th>
+                  <th class="num">真实毛利</th>
+                  <th class="num">毛利率</th>
+                  <th class="num">原表偏差</th>
+                  <th>异常原因 / 备注</th>
+                </tr>
+              </thead>
+              <tbody id="marginTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 视图 3：超期应收红黑榜 -->
+        <div class="tab-panel" id="panel-overdue" role="tabpanel" hidden>
+          <div class="panel-toolbar">
+            <div class="inline-segmented" role="radiogroup" aria-label="超期账龄筛选" id="overdueBucketGroup">
+              <button type="button" role="radio" aria-checked="true" data-bucket="all">全部超期</button>
+              <button type="button" role="radio" aria-checked="false" data-bucket="1-30">1-30 天</button>
+              <button type="button" role="radio" aria-checked="false" data-bucket="31-60">31-60 天</button>
+              <button type="button" role="radio" aria-checked="false" data-bucket="61-90">61-90 天</button>
+              <button type="button" role="radio" aria-checked="false" data-bucket="90+">&gt;90 天</button>
+            </div>
+            <button type="button" class="text-link" id="copyCollectionBtn">复制催收优先级清单</button>
+            <span class="toolbar-summary" id="overdueToolbarSummary"></span>
+          </div>
+
+          <div class="split-panel-tables">
+            <div>
+              <h3 class="sub-table-title">超期客户红黑榜（按压款总额倒序）</h3>
+              <div class="table-wrap">
+                <table class="data-table" id="overdueCustomerTable">
+                  <thead>
+                    <tr>
+                      <th>客户名称</th>
+                      <th class="num">超期笔数</th>
+                      <th class="num">最长超期</th>
+                      <th class="num">压款金额</th>
+                      <th class="num">占总压款</th>
+                      <th>催收动作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="overdueCustomerBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="sub-table-title">逐笔超期单据明细</h3>
+              <div class="table-wrap">
+                <table class="data-table" id="overdueOrderTable">
+                  <thead>
+                    <tr>
+                      <th>订单号</th>
+                      <th>客户</th>
+                      <th>到期日</th>
+                      <th class="num">超期天数</th>
+                      <th class="num">待收金额</th>
+                      <th>回款状态</th>
+                    </tr>
+                  </thead>
+                  <tbody id="overdueOrderBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 视图 4：呆滞库存 SKU -->
+        <div class="tab-panel" id="panel-deadstock" role="tabpanel" hidden>
+          <div class="panel-toolbar">
+            <div class="toolbar-group">
+              <label for="stockThresholdRange" class="range-label">
+                呆滞库龄门槛：<strong id="stockThresholdVal">90 天</strong>
+              </label>
+              <input type="range" id="stockThresholdRange" min="30" max="240" step="10" value="90" />
+            </div>
+            <span class="toolbar-summary" id="stockToolbarSummary"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="deadstockTable">
+              <thead>
+                <tr>
+                  <th>SKU 编码与规格</th>
+                  <th>品类</th>
+                  <th class="num">库龄(天)</th>
+                  <th class="num">占用资金</th>
+                  <th class="num">成交笔数</th>
+                  <th class="num">平均毛利率</th>
+                  <th>资金释放建议</th>
+                </tr>
+              </thead>
+              <tbody id="deadstockTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 视图 5：隐藏王牌 -->
+        <div class="tab-panel" id="panel-aces" role="tabpanel" hidden>
+          <div class="split-panel-tables">
+            <div>
+              <h3 class="sub-table-title">高利润王牌客户（按核定毛利贡献排序）</h3>
+              <div class="table-wrap">
+                <table class="data-table" id="aceCustomerTable">
+                  <thead>
+                    <tr>
+                      <th>客户名称</th>
+                      <th class="num">订单数</th>
+                      <th class="num">核定营收</th>
+                      <th class="num">贡献毛利</th>
+                      <th class="num">净毛利率</th>
+                      <th class="num">超期金额</th>
+                      <th>经营策略</th>
+                    </tr>
+                  </thead>
+                  <tbody id="aceCustomerBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="sub-table-title">高利润王牌品类</h3>
+              <div class="table-wrap">
+                <table class="data-table" id="aceCategoryTable">
+                  <thead>
+                    <tr>
+                      <th>品类</th>
+                      <th class="num">订单数</th>
+                      <th class="num">核定营收</th>
+                      <th class="num">贡献毛利</th>
+                      <th class="num">净毛利率</th>
+                      <th>资源倾斜建议</th>
+                    </tr>
+                  </thead>
+                  <tbody id="aceCategoryBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 视图 6：全量订单台账 -->
+        <div class="tab-panel" id="panel-ledger" role="tabpanel" hidden>
+          <div class="panel-toolbar">
+            <input
+              type="search"
+              id="ledgerSearchInput"
+              class="search-input"
+              placeholder="搜订单号、客户、SKU 或备注"
+              aria-label="搜索订单台账"
+            />
+            <select id="ledgerStatusFilter" class="select-control" aria-label="按异常状态筛选">
+              <option value="all">全部订单</option>
+              <option value="loss">负毛利亏本单</option>
+              <option value="low">毛利率低于门槛</option>
+              <option value="overdue">超期未回款</option>
+              <option value="mismatch">原表毛利偏差</option>
+            </select>
+            <div class="pagination-controls">
+              <button type="button" class="text-link" id="pagePrevBtn">上一页</button>
+              <span class="page-info" id="pageInfo">1 / 1</span>
+              <button type="button" class="text-link" id="pageNextBtn">下一页</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="ledgerTable">
+              <thead>
+                <tr>
+                  <th>订单号</th>
+                  <th>客户</th>
+                  <th>SKU 规格</th>
+                  <th>下单日期</th>
+                  <th class="num">营收</th>
+                  <th class="num">毛利</th>
+                  <th class="num">毛利率</th>
+                  <th>回款状态</th>
+                  <th class="num">超期</th>
+                  <th class="num">库龄</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 底部工程铭牌（Craft Spec Plate） -->
+      <footer class="craft-plate" id="craftPlate">
+        <div class="spec-item">
+          <span class="spec-k">计算引擎</span>
+          <span class="spec-v">浏览器本地离线解析 · 零云端上传</span>
+        </div>
+        <div class="spec-item">
+          <span class="spec-k">编码兼容</span>
+          <span class="spec-v">UTF-8 · GBK · GB18030 自动切换</span>
+        </div>
+        <div class="spec-item">
+          <span class="spec-k">核算口径</span>
+          <span class="spec-v">真实毛利 = 营收 − 成本 · SKU 独立去重</span>
+        </div>
+        <div class="spec-item">
+          <span class="spec-k">出品标识</span>
+          <span class="spec-v">精密造物室 · Obsidian Atelier</span>
+        </div>
+        <div class="spec-item mobile-deadman-spec">
+          <span class="spec-k">守夜人护航</span>
+          <span class="spec-v">agent-deadman-watch 28MB · 心跳正常（飞书/微信异常日推）</span>
+        </div>
+      </footer>
+    </main>
+
+    <!-- 图表共用浮层 Tooltip -->
+    <div class="chart-tooltip" id="chartTooltip" role="tooltip" hidden></div>
+
+    <!-- 轻量提示 Toast -->
+    <div class="toast-banner" id="toastBanner" role="status" aria-live="polite" hidden></div>
+
+    <!-- A4 报告屏幕预览弹窗 -->
+    <div class="report-modal" id="reportModal" role="dialog" aria-modal="true" aria-label="中式 A4 商务经营诊断报告预览" hidden>
+      <div class="report-modal-backdrop" id="reportBackdrop"></div>
+      <div class="report-modal-shell">
+        <div class="report-modal-bar">
+          <span class="report-modal-title">A4 印刷级经营诊断报告预览</span>
+          <div class="report-modal-actions">
+            <button type="button" class="text-link" id="closeReportBtn">返回驾驶舱</button>
+            <button type="button" class="primary-cta" id="printNowBtn">立即打印 / 存为 PDF</button>
+          </div>
+        </div>
+        <div class="report-scroll-canvas" id="reportPreviewMount"></div>
+      </div>
+    </div>
+
+    <!-- 专供 @media print 直接打印的 A4 纸面容器 -->
+    <article class="a4-sheet" id="a4Sheet" aria-label="精密造物室企业经营异常诊断报告"></article>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
